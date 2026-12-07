@@ -90,5 +90,12 @@
     "count_at_t72": 593,
     "recorded_at": "2026-12-05 16:39:53",
     "status": "recorded"
+  },
+  "8197100": {
+    "publish": "2026-12-04 10:35",
+    "t72": "2026-12-07 10:35",
+    "count_at_t72": 0,
+    "recorded_at": "2026-12-07 14:50:08",
+    "status": "recorded"
   }
 }
