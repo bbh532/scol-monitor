@@ -18,7 +18,16 @@ FINISH_MARKER = os.path.join(REPO_DIR, "FINISHED")
 with open(STATE) as f:
     state = json.load(f)
 
-# 防重入：距上一次访问不足 3 分钟则跳过（防止 schedule 与外部触发撞车）
+# 防重入阈值：按活跃文章配置的最短间隔动态计算，默认 110 秒
+try:
+    _all_arts = json.load(open(os.path.join(REPO_DIR, "articles.json")))["articles"]
+    _ivs = [int(a["interval"]) for a in _all_arts
+            if a.get("interval") and not a.get("stopped") and state.get(a["id"], 0) > 0]
+    _guard = max(45, int(min(_ivs) * 0.6)) if _ivs else 110
+except Exception:
+    _guard = 110
+
+# 防重入：距上一次访问不足阈值则跳过（防止 schedule 与外部触发撞车）
 def _last_ts(tid):
     try:
         with open(os.path.join(REPO_DIR, f"log_{tid}.jsonl")) as f:
@@ -38,7 +47,7 @@ for _tid_chk in state:
 if _last:
     _dt = datetime.strptime(_last, "%Y-%m-%d %H:%M:%S")
     _age = (datetime.now() - _dt).total_seconds()
-    if 0 <= _age < 110:
+    if 0 <= _age < _guard:
         print(f"SKIP: last visit only {_age:.0f}s ago")
         raise SystemExit(0)
 
