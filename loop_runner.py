@@ -10,7 +10,19 @@ REPO = os.path.dirname(os.path.abspath(__file__))
 os.chdir(REPO)
 
 DURATION = 325 * 60      # 单次 job 循环时长（留余量给 setup 与 rerun）
-INTERVAL = 180           # 目标访问周期
+def target_interval():
+    """取活跃文章中最短的 interval 配置，默认 180 秒；跑满即自动恢复。"""
+    try:
+        arts = json.load(open("articles.json", encoding="utf-8"))["articles"]
+        st = json.load(open("state.json"))
+        vals = [int(a["interval"]) for a in arts
+                if a.get("interval") and not a.get("stopped") and st.get(a["id"], 0) > 0]
+        return min(vals) if vals else 180
+    except Exception:
+        return 180
+
+INTERVAL = target_interval()
+SKIP_AGE = INTERVAL + 90    # 超过此秒数无访问视为链条已断
 END = time.time() + DURATION
 
 
@@ -56,8 +68,8 @@ def commit_push(msg):
 
 # 防堆积：若其他实例 10 分钟内仍在访问，本实例退出且不续命
 age = newest_visit_age()
-if age is not None and age < 300:
-    # 正常循环实例每 3 分钟访问一次，age<5 分钟说明它活着，让路
+if age is not None and age < SKIP_AGE:
+    # age < 周期+90秒 说明已有实例活着，让路
     print(f"SKIP: another instance active (last visit {age:.0f}s ago)")
     mark(0)
     sys.exit(0)
